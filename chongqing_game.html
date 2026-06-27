@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>충칭 자원 수송 작전</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;700;900&family=Noto+Sans+KR:wght@400;700&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#060e18;display:flex;align-items:center;justify-content:center;min-height:100vh;font-family:'Noto Sans KR',sans-serif;overflow:hidden;}
+#wrap{position:relative;width:900px;height:620px;}
+canvas{display:block;border-radius:6px;box-shadow:0 0 80px rgba(0,100,200,0.2),0 0 0 2px rgba(160,120,40,0.5);}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px;text-align:center;border-radius:6px;transition:opacity .35s;}
+.screen.hidden{opacity:0;pointer-events:none;}
+#startScreen{background:linear-gradient(155deg,rgba(8,16,30,0.97),rgba(22,10,4,0.97));border:2px solid rgba(180,140,50,0.35);}
+#startScreen h1{font-family:'Noto Serif KR',serif;font-size:34px;font-weight:900;
+  background:linear-gradient(135deg,#f8da6a,#c8840a,#f8da6a);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  margin-bottom:4px;letter-spacing:3px;}
+.subtitle{font-size:12px;color:#8a7a55;letter-spacing:5px;margin-bottom:26px;}
+.desc{font-size:13px;line-height:2.1;color:#d0c4a0;max-width:460px;margin-bottom:26px;
+  background:rgba(255,255,255,0.04);padding:18px 26px;border-radius:8px;
+  border:1px solid rgba(180,140,50,0.18);}
+.desc strong{color:#f0c030;}
+.btn-main{background:linear-gradient(135deg,#b87800,#f5d050,#b87800);color:#1a0800;
+  border:none;border-radius:8px;padding:14px 56px;
+  font-family:'Noto Serif KR',serif;font-size:19px;font-weight:900;
+  cursor:pointer;letter-spacing:2px;
+  box-shadow:0 4px 24px rgba(200,130,0,0.55);transition:transform .12s,box-shadow .12s;}
+.btn-main:hover{transform:scale(1.05);box-shadow:0 6px 32px rgba(200,130,0,0.75);}
+#endScreen{background:linear-gradient(155deg,rgba(6,14,26,0.98),rgba(14,6,2,0.98));border:2px solid rgba(180,140,50,0.35);}
+#endScreen h1{font-family:'Noto Serif KR',serif;font-size:36px;font-weight:900;margin-bottom:6px;}
+#endScreen h1.win{background:linear-gradient(135deg,#f8da6a,#f0a010);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+#endScreen h1.lose{color:#d84030;}
+.end-score{font-size:62px;font-weight:900;font-family:'Noto Serif KR',serif;color:#f5d050;
+  margin:10px 0;text-shadow:0 0 36px rgba(245,208,80,0.55);}
+.end-msg{font-size:15px;line-height:2;color:#d0c4a0;max-width:480px;margin-bottom:26px;}
+.end-msg strong{color:#f5d050;}
+
+/* ── 해설 패널 ── */
+#explainPanel{
+  position:absolute;
+  left:50%; top:50%;
+  transform:translate(-50%,-50%);
+  width:560px;
+  background:linear-gradient(155deg,rgba(8,18,34,0.98),rgba(24,10,4,0.98));
+  border:2px solid rgba(220,60,40,0.7);
+  border-radius:12px;
+  padding:28px 32px 24px;
+  text-align:center;
+  color:#f0e0c0;
+  box-shadow:0 0 60px rgba(220,50,20,0.3), 0 0 0 1px rgba(255,80,40,0.15);
+  z-index:40;
+  display:none;
+}
+#explainPanel.show{display:block;}
+#explainPanel .ep-badge{
+  font-size:32px; margin-bottom:8px;
+}
+#explainPanel .ep-title{
+  font-family:'Noto Serif KR',serif;
+  font-size:18px; font-weight:900;
+  color:#ff6040; margin-bottom:14px;
+  letter-spacing:1px;
+}
+#explainPanel .ep-q{
+  font-size:13px; color:#c0b090;
+  margin-bottom:10px; line-height:1.7;
+}
+#explainPanel .ep-answer{
+  background:rgba(245,208,80,0.12);
+  border:1px solid rgba(245,208,80,0.4);
+  border-radius:6px; padding:10px 18px;
+  margin-bottom:10px;
+  font-size:14px; font-weight:700;
+  color:#f5d050;
+}
+#explainPanel .ep-answer span{ color:#fff; font-size:16px; }
+#explainPanel .ep-explain{
+  font-size:13px; line-height:1.8;
+  color:#d0c4a0; margin-bottom:18px;
+  background:rgba(255,255,255,0.04);
+  border-radius:6px; padding:10px 14px;
+  border-left:3px solid rgba(180,140,50,0.5);
+  text-align:left;
+}
+#explainPanel .ep-lives{
+  font-size:12px; color:#a09070; margin-bottom:16px;
+}
+#explainNextBtn{
+  background:linear-gradient(135deg,#b87800,#f5d050,#b87800);
+  color:#1a0800; border:none; border-radius:8px;
+  padding:11px 44px;
+  font-family:'Noto Serif KR',serif; font-size:17px; font-weight:900;
+  cursor:pointer; letter-spacing:2px;
+  box-shadow:0 4px 18px rgba(200,130,0,0.5);
+  transition:transform .12s, box-shadow .12s;
+}
+#explainNextBtn:hover{transform:scale(1.05);box-shadow:0 6px 26px rgba(200,130,0,0.7);}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="c" width="900" height="620"></canvas>
+
+  <div class="screen" id="startScreen">
+    <h1>⚓ 충칭 자원 수송 작전</h1>
+    <div class="subtitle">대한민국 임시정부 · 1940</div>
+    <div class="desc">
+      충칭 임시정부의 독립운동을 위해 자원이 필요합니다.<br>
+      <strong>방향키 (↑↓←→)</strong>로 배를 조종해<br>
+      문제의 <strong>정답이 적힌 배</strong>에 부딪혀 자원을 획득하세요!<br><br>
+      ❤️ 목숨 3개 · 틀릴 때마다 해당 배 봉쇄<br>
+      🏆 10문제 성공 시 독립 달성!<br>
+      ⚠️ 강의 아랫쪽 절반만 이동 가능
+    </div>
+    <button class="btn-main" onclick="startGame()">작전 개시!</button>
+  </div>
+
+  <!-- 해설 패널 -->
+  <div id="explainPanel">
+    <div class="ep-badge">📖</div>
+    <div class="ep-title">오답 해설</div>
+    <div class="ep-q" id="epQ"></div>
+    <div class="ep-answer">정답: <span id="epAnswer"></span></div>
+    <div class="ep-explain" id="epExplain"></div>
+    <div class="ep-lives" id="epLives"></div>
+    <button id="explainNextBtn" onclick="closeExplainAndContinue()">다음 ▶</button>
+  </div>
+
+  <div class="screen hidden" id="endScreen">
+    <h1 id="endTitle"></h1>
+    <div class="end-score" id="endScore"></div>
+    <p class="end-msg" id="endMsg"></p>
+    <button class="btn-main" onclick="restartGame()">다시 도전!</button>
+  </div>
+</div>
+
+<script>
+/* ══════════════════════════════════════════════════════
+   문제 데이터  (정답 텍스트를 직접 보관 → 섞어도 안전)
+══════════════════════════════════════════════════════ */
+const Q_BANK = [
+  { q:"대한민국 임시정부가 마지막으로 자리를 잡은 중국 도시는?",
+    choices:["충칭","상하이","베이징","난징"], correctText:"충칭",
+    explanation:"대한민국 임시정부는 일제의 탄압을 피해 여러 도시를 떠돌다가 1940년 충칭(重慶)에 정착하였습니다. 충칭은 임시정부의 마지막 근거지로, 광복까지 독립운동의 심장부 역할을 하였습니다." },
+  { q:"김구 선생이 이끈 독립군 부대의 이름은?",
+    choices:["신민회","한국광복군","의열단","독립협회"], correctText:"한국광복군",
+    explanation:"한국광복군은 1940년 충칭에서 창설된 대한민국 임시정부 산하의 정규 군사 조직입니다. 김구 선생이 이끌었으며 일본에 맞서 무장 독립운동을 펼쳤습니다." },
+  { q:"1919년 3·1 운동 이후 수립된 임시정부의 이름은?",
+    choices:["조선총독부","대한민국 임시정부","광복회","신간회"], correctText:"대한민국 임시정부",
+    explanation:"3·1 운동 직후인 1919년 4월 11일, 중국 상하이에서 대한민국 임시정부가 수립되었습니다. 이는 우리나라 최초의 민주공화제 정부로, 오늘날 대한민국 정부의 뿌리입니다." },
+  { q:"윤봉길 의사가 폭탄을 던진 중국 도시는?",
+    choices:["홍콩","충칭","상하이","베이징"], correctText:"상하이",
+    explanation:"1932년 4월 29일, 윤봉길 의사는 상하이 훙커우 공원에서 열린 일본 천황 생일 기념식에 폭탄을 던져 일본 군사령관 등에게 큰 타격을 주었습니다. 이 사건으로 중국의 독립운동 지원이 크게 늘었습니다." },
+  { q:"한국광복군이 창설된 해는?",
+    choices:["1919년","1932년","1940년","1945년"], correctText:"1940년",
+    explanation:"한국광복군은 1940년 9월 17일 충칭에서 창설되었습니다. 임시정부가 체계적인 군사력을 갖추기 위해 만든 정규 군대로, 미국 OSS와 협력하여 국내 진공 작전도 계획하였습니다." },
+  { q:"대한민국 임시정부 초대 대통령을 지낸 인물은?",
+    choices:["안창호","이승만","윤봉길","홍범도"], correctText:"이승만",
+    explanation:"이승만은 1919년 대한민국 임시정부의 초대 대통령으로 선출되었습니다. 이후 대한민국 정부 수립 후 초대 대통령도 역임하였습니다. 안창호는 임시정부 내무총장으로 활약하였습니다." },
+  { q:"독립운동 자금 마련을 위해 임시정부가 발행한 것은?",
+    choices:["태극기","독립공채","토지문서","조선지도"], correctText:"독립공채",
+    explanation:"임시정부는 독립운동 자금을 마련하기 위해 '독립공채(獨立公債)'를 발행하였습니다. 국내외 동포들이 공채를 구매하여 독립운동을 재정적으로 지원하였으며, 독립 후 상환을 약속하였습니다." },
+  { q:"임시정부가 처음 수립된 중국 도시는?",
+    choices:["충칭","상하이","항저우","우한"], correctText:"상하이",
+    explanation:"대한민국 임시정부는 1919년 중국 상하이의 프랑스 조계에서 처음 수립되었습니다. 이후 일본의 압박으로 항저우, 창사, 광저우, 류저우, 치장을 거쳐 충칭에 최종 정착하였습니다." },
+  { q:"광복절은 몇 월 며칠인가?",
+    choices:["3월 1일","8월 15일","10월 3일","7월 4일"], correctText:"8월 15일",
+    explanation:"광복절은 1945년 8월 15일 일본의 항복으로 우리나라가 해방된 날을 기념하는 국경일입니다. '광복(光復)'은 빛을 되찾는다는 뜻으로, 잃어버린 나라의 주권을 되찾았음을 의미합니다." },
+  { q:"대한민국 임시정부의 활동 기간은?",
+    choices:["1910~1919","1919~1945","1945~1948","1905~1910"], correctText:"1919~1945",
+    explanation:"대한민국 임시정부는 3·1 운동 직후인 1919년에 수립되어 1945년 광복까지 약 27년간 독립운동을 이끌었습니다. 1948년 대한민국 정부 수립의 토대가 되었습니다." },
+];
+
+/* ── 리플레이마다 문제 순서 + 선택지 순서 섞기 ── */
+function prepareQuestions() {
+  const bank = Q_BANK.map(q => {
+    const shuffled = shuffle([...q.choices]);
+    return { q: q.q, choices: shuffled, correctText: q.correctText, explanation: q.explanation };
+  });
+  return shuffle(bank);
+}
+
+/* ══════════════════════════════════════════════════════
+   캔버스 / 상수
+══════════════════════════════════════════════════════ */
+const canvas = document.getElementById('c');
+const ctx    = canvas.getContext('2d');
+const W=900, H=620;
+
+const RIVER_X = 155;
+const RIVER_W = 590;
+const LANE_W  = RIVER_W / 4;
+const LANES   = [0,1,2,3].map(i => RIVER_X + LANE_W*i + LANE_W/2);
+const HUD_H   = 108;
+const PLAY_TOP= HUD_H;
+/* 플레이어는 강 세로 중앙 이하만 이동 가능 */
+const MID_LINE= PLAY_TOP + (H - PLAY_TOP) / 2;
+
+const CARGO = [
+  {emoji:"🍊",color:"#e07818",dark:"#904808"},
+  {emoji:"🌾",color:"#c8a828",dark:"#887008"},
+  {emoji:"🎋",color:"#40a040",dark:"#287028"},
+  {emoji:"🏺",color:"#9058b0",dark:"#604080"},
+];
+
+/* ══════════════════════════════════════════════════════
+   전역 상태
+══════════════════════════════════════════════════════ */
+let G={keys:{}};
+let animId=null, lastTs=0;
+let particles=[];
+let waveT=0;
+let shakeT=0, shakeMag=0;
+let feedbackTimer=0, feedbackMsg='', feedbackType='';
+let QUESTIONS=[];   // 현재 라운드 문제 배열
+
+/* ══════════════════════════════════════════════════════
+   오프스크린 배경
+══════════════════════════════════════════════════════ */
+let bgCanvas=null;
+function buildBg(){
+  bgCanvas=document.createElement('canvas');
+  bgCanvas.width=W; bgCanvas.height=H;
+  const g=bgCanvas.getContext('2d');
+
+  /* 하늘 그라데이션 */
+  const sky=g.createLinearGradient(0,0,0,PLAY_TOP+60);
+  sky.addColorStop(0,'#0e1c34'); sky.addColorStop(1,'#2a4a6a');
+  g.fillStyle=sky; g.fillRect(0,0,W,PLAY_TOP+60);
+
+  /* 산 실루엣 */
+  const mts=[[0,165,240,75],[120,148,210,85],[300,155,240,68],[490,138,230,80],[680,150,210,72],[840,160,100,60]];
+  mts.forEach(([x,y,w,h])=>{
+    const mg=g.createLinearGradient(0,y,0,y+h);
+    mg.addColorStop(0,'rgba(20,40,65,0.85)'); mg.addColorStop(1,'rgba(14,26,44,0.4)');
+    g.fillStyle=mg;
+    g.beginPath();g.moveTo(x,y+h);g.quadraticCurveTo(x+w/2,y,x+w,y+h);g.fill();
+  });
+
+  /* 양쪽 건물 */
+  buildSide(g,'left');
+  buildSide(g,'right');
+
+  /* 강 */
+  const rv=g.createLinearGradient(RIVER_X,0,RIVER_X+RIVER_W,0);
+  rv.addColorStop(0,'#182e48'); rv.addColorStop(0.5,'#20486a'); rv.addColorStop(1,'#182e48');
+  g.fillStyle=rv; g.fillRect(RIVER_X,PLAY_TOP,RIVER_W,H-PLAY_TOP);
+
+  /* 중앙선 (플레이어 이동 한계) */
+  g.strokeStyle='rgba(255,200,80,0.22)'; g.lineWidth=2;
+  g.setLineDash([12,8]);
+  g.beginPath(); g.moveTo(RIVER_X,MID_LINE); g.lineTo(RIVER_X+RIVER_W,MID_LINE); g.stroke();
+  g.setLineDash([]);
+
+  /* 다리 */
+  drawBridge(g, RIVER_X+RIVER_W/2, 295, RIVER_W+30);
+  drawBridge(g, RIVER_X+RIVER_W/2, 425, RIVER_W+30);
+
+  /* 레인 구분선 */
+  g.strokeStyle='rgba(255,255,255,0.05)'; g.lineWidth=1;
+  for(let i=1;i<4;i++){
+    const lx=RIVER_X+LANE_W*i;
+    g.beginPath();g.moveTo(lx,PLAY_TOP);g.lineTo(lx,H);g.stroke();
+  }
+}
+
+function buildSide(g,side){
+  const isL=side==='left';
+  const bx=isL?0:RIVER_X+RIVER_W;
+  const BW=RIVER_X; // 155
+
+  /* 벽 */
+  const wg=g.createLinearGradient(isL?0:bx,0,isL?BW:bx+BW,0);
+  wg.addColorStop(0,isL?'#28200e':'#1c1608'); wg.addColorStop(1,isL?'#1c1608':'#28200e');
+  g.fillStyle=wg; g.fillRect(isL?0:bx,PLAY_TOP,BW,H-PLAY_TOP);
+
+  /* 건물 정의 */
+  const bldgs=isL
+    ?[{x:3,y:PLAY_TOP+8,w:72,h:220},{x:80,y:PLAY_TOP+28,w:72,h:200},{x:4,y:PLAY_TOP+238,w:148,h:220}]
+    :[{x:bx+5,y:PLAY_TOP+8,w:72,h:220},{x:bx+79,y:PLAY_TOP+28,w:70,h:200},{x:bx+4,y:PLAY_TOP+238,w:148,h:220}];
+
+  bldgs.forEach(b=>{
+    /* 외벽 그라데이션 */
+    const bwg=g.createLinearGradient(b.x,b.y,b.x+b.w,b.y);
+    bwg.addColorStop(0,'#ddd0a8'); bwg.addColorStop(1,'#c8bc90');
+    g.fillStyle=bwg; g.fillRect(b.x,b.y,b.w,b.h);
+    /* 줄눈 */
+    g.strokeStyle='rgba(160,140,90,0.25)'; g.lineWidth=1;
+    for(let r=0;r<b.h;r+=12){g.beginPath();g.moveTo(b.x,b.y+r);g.lineTo(b.x+b.w,b.y+r);g.stroke();}
+    g.strokeStyle='#8a7038'; g.lineWidth=1.5; g.strokeRect(b.x,b.y,b.w,b.h);
+
+    /* 창문 */
+    const cols=Math.max(1,Math.floor((b.w-10)/30)), rows=Math.floor((b.h-10)/48);
+    for(let r=0;r<rows;r++) for(let c=0;c<cols;c++){
+      const wx=b.x+8+c*28, wy=b.y+14+r*44;
+      if(wx+20>b.x+b.w-4) continue;
+      const lit=Math.random()>0.28;
+      g.fillStyle=lit?'rgba(255,215,90,0.85)':'rgba(30,50,70,0.85)';
+      g.fillRect(wx,wy,18,22);
+      if(lit){
+        const gl=g.createRadialGradient(wx+9,wy+11,0,wx+9,wy+11,22);
+        gl.addColorStop(0,'rgba(255,200,50,0.18)'); gl.addColorStop(1,'transparent');
+        g.fillStyle=gl; g.fillRect(wx-10,wy-10,38,42);
+      }
+      g.strokeStyle='#5a4020'; g.lineWidth=1; g.strokeRect(wx,wy,18,22);
+      g.beginPath();g.moveTo(wx+9,wy);g.lineTo(wx+9,wy+22);g.stroke();
+      g.beginPath();g.moveTo(wx,wy+11);g.lineTo(wx+18,wy+11);g.stroke();
+    }
+
+    /* 기와지붕 */
+    g.fillStyle='#221408';
+    g.beginPath();g.moveTo(b.x-10,b.y);g.lineTo(b.x+b.w/2,b.y-36);g.lineTo(b.x+b.w+10,b.y);g.fill();
+    const rg=g.createLinearGradient(b.x,b.y-36,b.x,b.y);
+    rg.addColorStop(0,'rgba(60,40,10,0)'); rg.addColorStop(1,'rgba(60,40,10,0.45)');
+    g.fillStyle=rg;
+    g.beginPath();g.moveTo(b.x-10,b.y);g.lineTo(b.x+b.w/2,b.y-36);g.lineTo(b.x+b.w+10,b.y);g.fill();
+    /* 처마 곡선 */
+    g.strokeStyle='#4a2808'; g.lineWidth=2.5;
+    g.beginPath();g.moveTo(b.x-10,b.y);g.quadraticCurveTo(b.x+b.w/2,b.y+16,b.x+b.w+10,b.y);g.stroke();
+    /* 기와 굴곡 */
+    g.strokeStyle='rgba(80,50,15,0.35)'; g.lineWidth=1;
+    for(let i=0;i<9;i++){
+      const px=b.x+b.w/2+(i-4)*13, py2=b.y-8+Math.abs(i-4)*2;
+      g.beginPath();g.arc(px,py2,5.5,0,Math.PI);g.stroke();
+    }
+  });
+
+  /* 홍등 */
+  const lCols=isL?[20,55,98,132]:[bx+20,bx+55,bx+98,bx+132];
+  [158,218,288,358,435].forEach(ly=>{
+    lCols.forEach(lx=>{
+      if(Math.random()<0.25) return;
+      g.strokeStyle='#4a2808'; g.lineWidth=1;
+      g.beginPath();g.moveTo(lx,ly-22);g.lineTo(lx,ly-2);g.stroke();
+      /* 등롱 */
+      const lg2=g.createRadialGradient(lx,ly+5,1,lx,ly+6,10);
+      lg2.addColorStop(0,'#ff7038'); lg2.addColorStop(0.6,'#c01c0c'); lg2.addColorStop(1,'#780808');
+      g.fillStyle=lg2;
+      g.beginPath();g.ellipse(lx,ly+5,7,12,0,0,Math.PI*2);g.fill();
+      g.strokeStyle='rgba(255,130,50,0.4)'; g.lineWidth=1; g.stroke();
+      /* 후광 */
+      const hl=g.createRadialGradient(lx,ly+5,0,lx,ly+5,24);
+      hl.addColorStop(0,'rgba(255,90,20,0.2)'); hl.addColorStop(1,'transparent');
+      g.fillStyle=hl; g.beginPath();g.arc(lx,ly+5,24,0,Math.PI*2);g.fill();
+    });
+  });
+}
+
+function drawBridge(g,cx,y,rw){
+  const x0=cx-rw/2, x1=cx+rw/2;
+  g.fillStyle='#b09870'; g.fillRect(x0,y,x1-x0,13);
+  g.strokeStyle='#907850'; g.lineWidth=2;
+  g.beginPath();g.moveTo(x0,y);g.lineTo(x1,y);g.stroke();
+  g.beginPath();g.moveTo(x0,y+13);g.lineTo(x1,y+13);g.stroke();
+  for(let px=x0+12;px<x1;px+=20){
+    g.fillStyle='#a08860'; g.fillRect(px-3,y,6,17);
+  }
+}
+
+/* ══════════════════════════════════════════════════════
+   파티클
+══════════════════════════════════════════════════════ */
+function spawnParticles(x,y,type){
+  const n=type==='correct'?45:22;
+  const cols=type==='correct'
+    ?['#f8d850','#ffa020','#ffffff','#80ff80','#ffd700']
+    :['#ff3020','#ff7030','#cc0000','#ff9090'];
+  for(let i=0;i<n;i++){
+    const a=Math.random()*Math.PI*2, spd=type==='correct'?2+Math.random()*6:1+Math.random()*3;
+    particles.push({x,y,vx:Math.cos(a)*spd,vy:Math.sin(a)*spd-(type==='correct'?3.5:1.5),
+      life:1,decay:0.018+Math.random()*0.025,r:3+Math.random()*(type==='correct'?7:4),
+      color:cols[Math.floor(Math.random()*cols.length)],isStar:type==='correct'&&Math.random()<0.3});
+  }
+}
+function spawnSplash(x,y){
+  for(let i=0;i<18;i++){
+    const a=-Math.PI+i/18*Math.PI*2;
+    particles.push({x,y,vx:Math.cos(a)*(1+Math.random()*3.5),vy:Math.sin(a)*(1+Math.random()*3)-2,
+      life:1,decay:0.04+Math.random()*0.03,r:2+Math.random()*4,color:'rgba(140,210,255,0.85)',isStar:false});
+  }
+}
+function updateParticles(dt){
+  particles=particles.filter(p=>{
+    p.x+=p.vx; p.y+=p.vy; p.vy+=0.14; p.life-=p.decay; return p.life>0;
+  });
+}
+function drawParticles(){
+  particles.forEach(p=>{
+    ctx.save(); ctx.globalAlpha=Math.max(0,p.life); ctx.fillStyle=p.color;
+    if(p.isStar){ drawStar(ctx,p.x,p.y,p.r*2.2,5); }
+    else{ ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill(); }
+    ctx.restore();
+  });
+}
+function drawStar(c,x,y,r,pts){
+  c.beginPath();
+  for(let i=0;i<pts*2;i++){
+    const a=i*Math.PI/pts-Math.PI/2, ri=i%2===0?r:r*0.4;
+    i===0?c.moveTo(x+ri*Math.cos(a),y+ri*Math.sin(a)):c.lineTo(x+ri*Math.cos(a),y+ri*Math.sin(a));
+  }
+  c.closePath();c.fill();
+}
+function triggerShake(mag,dur){shakeMag=mag;shakeT=dur;}
+
+/* ══════════════════════════════════════════════════════
+   물결
+══════════════════════════════════════════════════════ */
+function drawWaves(){
+  for(let row=0;row<20;row++){
+    const y=PLAY_TOP+20+row*26;
+    const alpha=0.06+row*0.003;
+    ctx.strokeStyle=`rgba(140,200,255,${alpha})`; ctx.lineWidth=1.2;
+    ctx.beginPath();
+    for(let x=RIVER_X;x<=RIVER_X+RIVER_W;x+=3){
+      const wy=y+Math.sin(x*0.038+waveT+row*0.65)*3.5;
+      x===RIVER_X?ctx.moveTo(x,wy):ctx.lineTo(x,wy);
+    }
+    ctx.stroke();
+  }
+}
+
+/* ══════════════════════════════════════════════════════
+   HUD
+══════════════════════════════════════════════════════ */
+function drawHUD(){
+  /* 배경 */
+  ctx.fillStyle='rgba(6,12,22,0.93)'; ctx.fillRect(0,0,W,HUD_H);
+  ctx.strokeStyle='rgba(160,120,40,0.45)'; ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(0,HUD_H);ctx.lineTo(W,HUD_H);ctx.stroke();
+
+  /* 왼쪽 패널 */
+  ctx.font='bold 12px "Noto Sans KR"'; ctx.fillStyle='#9a8a5a';
+  ctx.fillText(`문제  ${G.qIdx+1} / 10`, 16, 24);
+
+  for(let i=0;i<3;i++){
+    ctx.globalAlpha=i<G.lives?1:0.18;
+    ctx.font='22px sans-serif'; ctx.fillText('❤️',16+i*30,52);
+  }
+  ctx.globalAlpha=1;
+
+  ctx.font='bold 12px "Noto Sans KR"'; ctx.fillStyle='#9a8a5a'; ctx.fillText('점수',16,74);
+  const sg=ctx.createLinearGradient(0,58,0,80);
+  sg.addColorStop(0,'#f8d850'); sg.addColorStop(1,'#b87808');
+  ctx.fillStyle=sg; ctx.font='bold 22px "Noto Serif KR"'; ctx.fillText(G.score,60,78);
+
+  /* 진행 점 */
+  const dotX=(W-10*18)/2;
+  for(let i=0;i<10;i++){
+    const dx=dotX+i*18+9, dy=94;
+    ctx.beginPath(); ctx.arc(dx,dy,5.5,0,Math.PI*2);
+    if(G.dotState[i]==='correct')      ctx.fillStyle='#f0c020';
+    else if(G.dotState[i]==='wrong')   ctx.fillStyle='#d83020';
+    else if(i===G.qIdx)               ctx.fillStyle='rgba(220,180,80,0.55)';
+    else                              ctx.fillStyle='rgba(255,255,255,0.1)';
+    ctx.fill();
+    ctx.strokeStyle='rgba(180,140,50,0.5)'; ctx.lineWidth=1.2; ctx.stroke();
+  }
+
+  /* 문제 박스 */
+  const qx=120,qy=6,qw=W-qx-10,qh=84;
+  ctx.fillStyle='rgba(248,236,192,0.97)';
+  rr(ctx,qx,qy,qw,qh,7); ctx.fill();
+  ctx.strokeStyle='#7a5e28'; ctx.lineWidth=2; rr(ctx,qx,qy,qw,qh,7); ctx.stroke();
+  ctx.font='11px "Noto Sans KR"'; ctx.fillStyle='#7a5820'; ctx.fillText('📜  임무 지령',qx+14,qy+15);
+  ctx.font='bold 15px "Noto Serif KR"'; ctx.fillStyle='#180a00';
+  wrapText(ctx,`Q${G.qIdx+1}. ${QUESTIONS[G.qIdx].q}`,qx+14,qy+34,qw-28,22);
+
+  /* 중앙선 안내 */
+  ctx.font='10px "Noto Sans KR"'; ctx.fillStyle='rgba(255,200,80,0.5)';
+  ctx.fillText('— 이동 한계선 —',RIVER_X+RIVER_W/2-38,MID_LINE-4);
+  ctx.font='10px "Noto Sans KR"'; ctx.fillStyle='rgba(140,130,100,0.5)';
+  ctx.fillText('방향키로 조종',W-88,H-8);
+}
+
+function rr(c,x,y,w,h,r){
+  c.beginPath();c.moveTo(x+r,y);c.lineTo(x+w-r,y);c.arcTo(x+w,y,x+w,y+r,r);
+  c.lineTo(x+w,y+h-r);c.arcTo(x+w,y+h,x+w-r,y+h,r);c.lineTo(x+r,y+h);
+  c.arcTo(x,y+h,x,y+h-r,r);c.lineTo(x,y+r);c.arcTo(x,y,x+r,y,r);c.closePath();
+}
+function wrapText(c,text,x,y,maxW,lh){
+  let line='',cy=y;
+  for(let i=0;i<text.length;i++){
+    const test=line+text[i];
+    if(c.measureText(test).width>maxW&&line!==''){c.fillText(line,x,cy);line=text[i];cy+=lh;}
+    else line=test;
+  }
+  c.fillText(line,x,cy);
+}
+
+/* ══════════════════════════════════════════════════════
+   적 배 그리기
+══════════════════════════════════════════════════════ */
+function drawCargoBoat(b){
+  const {x,y,cargo,label,disabled,wrongHit}=b;
+  ctx.save();
+  if(disabled) ctx.globalAlpha=0.32;
+
+  /* 그림자 */
+  ctx.fillStyle='rgba(0,0,0,0.28)';
+  ctx.beginPath();ctx.ellipse(x,y+26,50,9,0,0,Math.PI*2);ctx.fill();
+
+  /* 선체 */
+  ctx.fillStyle=cargo.dark;
+  ctx.beginPath();ctx.ellipse(x,y+20,50,13,0,0,Math.PI*2);ctx.fill();
+  const hg=ctx.createLinearGradient(x-52,y,x+52,y);
+  hg.addColorStop(0,cargo.dark); hg.addColorStop(0.5,cargo.color); hg.addColorStop(1,cargo.dark);
+  ctx.fillStyle=hg;
+  ctx.beginPath();
+  ctx.moveTo(x-44,y+10); ctx.quadraticCurveTo(x,y-6,x+44,y+10);
+  ctx.lineTo(x+40,y+22); ctx.quadraticCurveTo(x,y+30,x-40,y+22);
+  ctx.closePath(); ctx.fill();
+
+  /* 화물칸 */
+  ctx.fillStyle=cargo.dark; rr(ctx,x-24,y-18,48,22,3); ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,0.18)'; ctx.lineWidth=1; rr(ctx,x-24,y-18,48,22,3); ctx.stroke();
+  ctx.font='17px sans-serif'; ctx.textAlign='center'; ctx.fillText(cargo.emoji,x,y-2);
+
+  /* 돛대 */
+  ctx.strokeStyle='#2e1800'; ctx.lineWidth=3;
+  ctx.beginPath();ctx.moveTo(x,y+8);ctx.lineTo(x,y-40);ctx.stroke();
+  /* 돛 */
+  ctx.fillStyle='rgba(240,225,140,0.92)';
+  ctx.beginPath();ctx.moveTo(x,y-38);ctx.lineTo(x+32,y-18);ctx.lineTo(x,y+4);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#b89020'; ctx.lineWidth=1; ctx.stroke();
+  /* 깃발 */
+  ctx.fillStyle='#b01808';
+  ctx.beginPath();ctx.moveTo(x,y-40);ctx.lineTo(x+18,y-33);ctx.lineTo(x,y-26);ctx.closePath();ctx.fill();
+
+  /* 물 흔적 */
+  ctx.strokeStyle='rgba(120,190,255,0.14)'; ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(x-52,y+18);ctx.quadraticCurveTo(x,y+30,x+52,y+18);ctx.stroke();
+
+  /* 선택지 라벨 */
+  ctx.font='bold 13px "Noto Serif KR"';
+  const lw=ctx.measureText(label).width+22;
+  const lx=x-lw/2, ly=y-60;
+  ctx.fillStyle=wrongHit?'rgba(80,8,8,0.92)':'rgba(248,236,185,0.96)';
+  rr(ctx,lx,ly,lw,26,5); ctx.fill();
+  ctx.strokeStyle=wrongHit?'#e83020':cargo.color; ctx.lineWidth=wrongHit?2.5:1.5;
+  rr(ctx,lx,ly,lw,26,5); ctx.stroke();
+  ctx.fillStyle=wrongHit?'#ffaaaa':'#180800';
+  ctx.fillText(label,x,ly+18);
+
+  ctx.restore(); ctx.textAlign='left';
+}
+
+/* ══════════════════════════════════════════════════════
+   플레이어 배 (임시정부 요원 2명 탑승)
+══════════════════════════════════════════════════════ */
+function drawPlayerBoat(){
+  const {x,y}=G.player;
+  const bob=Math.sin(waveT*2.2)*2.5;
+  const py=y+bob;
+
+  ctx.save();
+
+  /* 그림자 */
+  ctx.fillStyle='rgba(0,0,0,0.32)';
+  ctx.beginPath();ctx.ellipse(x,py+32,38,9,0,0,Math.PI*2);ctx.fill();
+
+  /* 선체 */
+  const hg2=ctx.createLinearGradient(x-40,py,x+40,py+24);
+  hg2.addColorStop(0,'#8a3a08'); hg2.addColorStop(0.5,'#d86018'); hg2.addColorStop(1,'#6a2a04');
+  ctx.fillStyle=hg2;
+  ctx.beginPath();
+  ctx.moveTo(x-32,py+14);ctx.quadraticCurveTo(x-40,py+24,x-36,py+32);
+  ctx.quadraticCurveTo(x,py+38,x+36,py+32);ctx.quadraticCurveTo(x+40,py+24,x+32,py+14);
+  ctx.quadraticCurveTo(x,py+2,x-32,py+14);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#e09030'; ctx.lineWidth=1.5; ctx.stroke();
+
+  /* 갑판 */
+  ctx.fillStyle='rgba(180,120,40,0.35)'; ctx.fillRect(x-24,py+10,48,12);
+
+  /* 돛대 */
+  ctx.strokeStyle='#2a1400'; ctx.lineWidth=3;
+  ctx.beginPath();ctx.moveTo(x,py+12);ctx.lineTo(x,py-34);ctx.stroke();
+  /* 돛 */
+  ctx.fillStyle='rgba(245,228,148,0.95)';
+  ctx.beginPath();ctx.moveTo(x,py-32);ctx.lineTo(x+30,py-14);ctx.lineTo(x,py+8);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#b88818'; ctx.lineWidth=1; ctx.stroke();
+  /* 태극기 깃발 */
+  ctx.fillStyle='#cc1810';
+  ctx.beginPath();ctx.moveTo(x,py-34);ctx.lineTo(x+15,py-27);ctx.lineTo(x,py-20);ctx.closePath();ctx.fill();
+
+  /* ── 요원 1 (왼쪽, 갓 쓴 선비풍) ── */
+  drawAgent(ctx, x-10, py+6, '#4a3010', '#c8a848', '갓');
+  /* ── 요원 2 (오른쪽, 두건 쓴 활동가) ── */
+  drawAgent(ctx, x+10, py+6, '#2a3a20', '#80a050', '두건');
+
+  /* 이동 물보라 */
+  if(G.moving){
+    ctx.fillStyle='rgba(160,220,255,0.35)';
+    ctx.beginPath();ctx.ellipse(x,py+34,14,6,0,0,Math.PI*2);ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+function drawAgent(c,x,y,bodyColor,hatColor,hatType){
+  /* 다리 */
+  c.strokeStyle='#2a1800'; c.lineWidth=2;
+  c.beginPath();c.moveTo(x-4,y+14);c.lineTo(x-4,y+22);c.stroke();
+  c.beginPath();c.moveTo(x+4,y+14);c.lineTo(x+4,y+22);c.stroke();
+
+  /* 몸통 */
+  c.fillStyle=bodyColor; rr(c,x-7,y+2,14,14,3); c.fill();
+
+  /* 팔 (노 젓는 동작) */
+  c.strokeStyle=bodyColor; c.lineWidth=2.5;
+  const armSwing=Math.sin(waveT*3)*10;
+  c.beginPath();c.moveTo(x-7,y+6);c.lineTo(x-14,y+10+armSwing*0.3);c.stroke();
+  c.beginPath();c.moveTo(x+7,y+6);c.lineTo(x+14,y+10-armSwing*0.3);c.stroke();
+
+  /* 머리 */
+  const fg=c.createRadialGradient(x,y-2,1,x,y,7);
+  fg.addColorStop(0,'#e8c090'); fg.addColorStop(1,'#c89060');
+  c.fillStyle=fg; c.beginPath();c.arc(x,y,6,0,Math.PI*2);c.fill();
+
+  /* 모자 */
+  if(hatType==='갓'){
+    /* 갓: 넓은 챙 + 원통 */
+    c.fillStyle=hatColor;
+    c.beginPath();c.ellipse(x,y-8,10,3,0,0,Math.PI*2);c.fill();
+    c.fillStyle='#3a2808';
+    c.beginPath();c.ellipse(x,y-9,5,5,0,0,Math.PI);c.fill();
+    c.fillRect(x-5,y-13,10,5);
+    c.fillStyle=hatColor; c.fillRect(x-3,y-14,6,3);
+  } else {
+    /* 두건: 머리 감싸는 천 */
+    c.fillStyle=hatColor;
+    c.beginPath();c.arc(x,y-3,7,Math.PI,0);c.closePath();c.fill();
+    c.fillStyle='rgba(0,0,0,0.25)';
+    c.beginPath();c.arc(x,y-3,7,Math.PI,0);c.closePath();c.stroke();
+    /* 매듭 */
+    c.fillStyle=hatColor; c.beginPath();c.arc(x+7,y-3,3,0,Math.PI*2);c.fill();
+  }
+}
+
+/* ══════════════════════════════════════════════════════
+   피드백 오버레이
+══════════════════════════════════════════════════════ */
+function showFeedback(msg,type,dur=900){feedbackMsg=msg;feedbackType=type;feedbackTimer=dur;}
+function drawFeedback(){
+  if(feedbackTimer<=0) return;
+  const alpha=Math.min(1,feedbackTimer/180);
+  ctx.save(); ctx.globalAlpha=alpha*0.94;
+  ctx.fillStyle=feedbackType==='correct'?'#1a5c28':'#7a1008';
+  rr(ctx,W/2-210,H/2-48,420,88,10); ctx.fill();
+  ctx.strokeStyle=feedbackType==='correct'?'#44d860':'#ff4020'; ctx.lineWidth=2.5;
+  rr(ctx,W/2-210,H/2-48,420,88,10); ctx.stroke();
+  ctx.globalAlpha=alpha;
+  ctx.font='bold 24px "Noto Serif KR"'; ctx.textAlign='center'; ctx.fillStyle='#fff';
+  ctx.fillText(feedbackMsg,W/2,H/2+8);
+  ctx.restore(); ctx.textAlign='left';
+}
+
+/* ══════════════════════════════════════════════════════
+   배 생성  ← 핵심 수정: correctText 기준으로 isCorrect 판정
+══════════════════════════════════════════════════════ */
+function spawnBoats(qObj){
+  const lanes=[0,1,2,3]; shuffle(lanes);
+  G.boats=qObj.choices.map((label,i)=>({
+    x: LANES[lanes[i]],
+    y: PLAY_TOP - 90 - i*90,
+    speed: 0.65+Math.random()*0.65,
+    cargo: CARGO[i],
+    label,
+    isCorrect: label===qObj.correctText,   /* ✅ correctText 기준 */
+    disabled: false,
+    wrongHit: false,
+  }));
+}
+
+/* ══════════════════════════════════════════════════════
+   충돌 감지
+══════════════════════════════════════════════════════ */
+function checkCollision(){
+  if(G.cooldown||G.phase!=='playing') return;
+  const {x:px,y:py}=G.player;
+  for(const b of G.boats){
+    if(b.disabled) continue;
+    if(Math.abs(px-b.x)<54 && Math.abs(py-b.y)<36){
+      handleHit(b); return;
+    }
+  }
+}
+
+function handleHit(boat){
+  G.cooldown=true;
+  spawnSplash(boat.x,boat.y);
+
+  if(boat.isCorrect){
+    G.score++;
+    G.dotState[G.qIdx]='correct';
+    spawnParticles(boat.x,boat.y,'correct');
+    showFeedback('✅ 자원 획득! 임시정부에 전달되었습니다!','correct',1200);
+    setTimeout(()=>{
+      G.qIdx++;
+      G.cooldown=false;
+      if(G.qIdx>=QUESTIONS.length){ endGame(true); return; }
+      spawnBoats(QUESTIONS[G.qIdx]);
+    },1200);
+  } else {
+    G.lives--;
+    boat.disabled=true; boat.wrongHit=true;
+    triggerShake(7,320);
+    spawnParticles(boat.x,boat.y,'wrong');
+    /* 잠깐 "오답!" 피드백 후 해설 패널 표시 */
+    showFeedback('❌ 오답!','wrong',700);
+    setTimeout(()=>{
+      showExplainPanel();
+    },750);
+  }
+}
+
+/* ── 해설 패널 표시 ── */
+function showExplainPanel(){
+  const q=QUESTIONS[G.qIdx];
+  document.getElementById('epQ').textContent=`Q. ${q.q}`;
+  document.getElementById('epAnswer').textContent=q.correctText;
+  document.getElementById('epExplain').textContent=q.explanation||'';
+  const livesLeft=G.lives;
+  if(livesLeft<=0){
+    document.getElementById('epLives').textContent='💔 목숨이 모두 소진되었습니다.';
+    document.getElementById('explainNextBtn').textContent='결과 보기 ▶';
+  } else {
+    document.getElementById('epLives').innerHTML=`남은 목숨: ${'❤️'.repeat(livesLeft)}`;
+    document.getElementById('explainNextBtn').textContent='다음 ▶';
+  }
+  document.getElementById('explainPanel').classList.add('show');
+}
+
+function closeExplainAndContinue(){
+  document.getElementById('explainPanel').classList.remove('show');
+  if(G.lives<=0){
+    G.dotState[G.qIdx]='wrong';
+    endGame(false);
+    return;
+  }
+  /* 목숨 남아있으면 게임 계속 (같은 문제, 오답 배는 비활성 상태 유지) */
+  G.cooldown=false;
+}
+
+/* ══════════════════════════════════════════════════════
+   메인 루프
+══════════════════════════════════════════════════════ */
+function gameLoop(ts){
+  if(G.phase!=='playing'){animId=null;return;}
+  const dt=Math.min((ts-lastTs)/1000,0.05);
+  lastTs=ts; waveT+=dt*1.3;
+
+  /* 흔들림 */
+  let ox=0,oy=0;
+  if(shakeT>0){
+    shakeT-=dt*1000;
+    const s=Math.max(0,shakeT)/320;
+    ox=(Math.random()-0.5)*shakeMag*s; oy=(Math.random()-0.5)*shakeMag*s;
+  }
+
+  /* 플레이어 이동 */
+  const spd=205*dt; G.moving=false;
+  if(G.keys['ArrowLeft'] ||G.keys['a']){G.player.x-=spd;G.moving=true;}
+  if(G.keys['ArrowRight']||G.keys['d']){G.player.x+=spd;G.moving=true;}
+  if(G.keys['ArrowUp']   ||G.keys['w']){G.player.y-=spd;G.moving=true;}
+  if(G.keys['ArrowDown'] ||G.keys['s']){G.player.y+=spd;G.moving=true;}
+  /* 경계 (좌우: 강 안, 상하: 중앙선 이하) */
+  G.player.x=Math.max(RIVER_X+18,Math.min(RIVER_X+RIVER_W-50,G.player.x));
+  G.player.y=Math.max(MID_LINE+10,Math.min(H-55,G.player.y));
+
+  /* 이동 물보라 */
+  if(G.moving&&Math.random()<0.35){
+    particles.push({x:G.player.x+(Math.random()-0.5)*22,y:G.player.y+32,
+      vx:(Math.random()-0.5)*1.8,vy:-0.6-Math.random()*1.2,
+      life:0.75,decay:0.04,r:2+Math.random()*3.5,color:'rgba(150,210,255,0.65)',isStar:false});
+  }
+
+  /* 적 배 이동 */
+  G.boats.forEach(b=>{ if(!b.disabled){b.y+=b.speed;} if(b.y>H+90) b.y=PLAY_TOP-110; });
+
+  updateParticles(dt);
+  if(feedbackTimer>0) feedbackTimer-=dt*1000;
+
+  /* 그리기 */
+  ctx.save(); ctx.translate(ox,oy);
+  ctx.drawImage(bgCanvas,0,0);
+  drawWaves();
+  G.boats.forEach(drawCargoBoat);
+  drawPlayerBoat();
+  drawParticles();
+  ctx.restore();
+  drawHUD();
+  drawFeedback();
+
+  checkCollision();
+  animId=requestAnimationFrame(gameLoop);
+}
+
+/* ══════════════════════════════════════════════════════
+   게임 흐름
+══════════════════════════════════════════════════════ */
+function startGame(){
+  document.getElementById('startScreen').classList.add('hidden');
+  document.getElementById('endScreen').classList.add('hidden');
+  QUESTIONS=prepareQuestions();   /* ← 매 라운드 새로 섞기 */
+  G={
+    phase:'playing', qIdx:0, score:0, lives:3,
+    player:{x:450,y:MID_LINE+80},
+    boats:[], keys:G.keys||{}, cooldown:false, moving:false,
+    dotState:new Array(10).fill(''),
+  };
+  particles=[]; feedbackTimer=0; shakeT=0;
+  spawnBoats(QUESTIONS[0]);
+  lastTs=performance.now();
+  if(animId) cancelAnimationFrame(animId);
+  animId=requestAnimationFrame(gameLoop);
+}
+
+function endGame(win){
+  G.phase='idle';
+  if(animId){cancelAnimationFrame(animId);animId=null;}
+  const es=document.getElementById('endScreen');
+  es.classList.remove('hidden');
+  document.getElementById('endTitle').className=win?'win':'lose';
+  document.getElementById('endTitle').textContent=win?'🎉 독립 달성!':'💔 작전 실패...';
+  document.getElementById('endScore').textContent=`${G.score} / 10`;
+  document.getElementById('endMsg').innerHTML=win
+    ?'여러분 덕분에 충칭 임시정부에 소중한 자원이 전달되었습니다.<br>대한민국 독립운동에 큰 도움이 되었습니다. 감사합니다! 🇰🇷<br><br><strong>대한독립만세! 🏆</strong>'
+    :`자원 획득에 실패하였습니다.<br>임시정부를 위해 다시 한번 도전해보세요!<br><br><span style="font-size:13px;opacity:0.6">획득한 자원: ${G.score}개</span>`;
+}
+
+function restartGame(){ startGame(); }
+
+/* ══════════════════════════════════════════════════════
+   키 이벤트
+══════════════════════════════════════════════════════ */
+document.addEventListener('keydown',e=>{
+  if(!G.keys) G.keys={};
+  G.keys[e.key]=true;
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)) e.preventDefault();
+});
+document.addEventListener('keyup',e=>{ if(G.keys) G.keys[e.key]=false; });
+
+/* ══════════════════════════════════════════════════════
+   유틸
+══════════════════════════════════════════════════════ */
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+/* ══════════════════════════════════════════════════════
+   초기화
+══════════════════════════════════════════════════════ */
+G={keys:{}};
+buildBg();
+ctx.drawImage(bgCanvas,0,0);
+</script>
+</body>
+</html>
